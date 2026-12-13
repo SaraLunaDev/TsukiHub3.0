@@ -1,4 +1,15 @@
 export const getRowId = (row) => row?.ID ?? row?.Id ?? row?.id ?? "";
+export const estadoText = (estado, tipo) => {
+	if (estado === "Pasado") return tipo === "Juego" ? "jugado" : "visto";
+	if (estado === "Ahora") return tipo === "Juego" ? "jugando" : "viendo";
+	const textos = {
+		Recomendacion: "recomendado",
+		Planeo: "planeado",
+		Pausado: "pausado",
+		Dropeado: "dropeado",
+	};
+	return textos[estado] || String(estado || "").toLowerCase();
+};
 export const getUserById = (usuariosData, id) => {
 	if (!usuariosData || !id) return null;
 	const found = usuariosData.find(

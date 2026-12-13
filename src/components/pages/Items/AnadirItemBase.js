@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hooks/useAuth";
 import { useItemSearch } from "../../../hooks/useItemSearch";
-import { parseDuration } from "../../../utils/itemHelpers";
+import { useExistingItems } from "../../../hooks/useExistingItems";
+import { parseDuration, estadoText } from "../../../utils/itemHelpers";
 import SearchBar from "../../common/SearchBar/SearchBar";
 import ItemImagenSmall from "../../common/ItemImagenSmall/ItemImagenSmall";
 import "../EditarItem/EditarItem.css";
@@ -25,7 +26,10 @@ function AnadirItemBase({ config }) {
 		searchError,
 	} = useItemSearch(config);
 
+	const { find: findExistingItem } = useExistingItems(config.tipo);
+
 	const [selectedResult, setSelectedResult] = useState(null);
+	const [existingItem, setExistingItem] = useState(null);
 
 	const [itemData, setItemData] = useState({
 		tipo: config.tipo,
@@ -41,6 +45,7 @@ function AnadirItemBase({ config }) {
 
 	const handleSelectResult = (result) => {
 		setSelectedResult(result);
+		setExistingItem(findExistingItem(result.id));
 		setSearch("");
 		setSearchResults([]);
 
@@ -283,6 +288,14 @@ function AnadirItemBase({ config }) {
 
 			{selectedResult && (
 				<div className="inset-section">
+					{existingItem && (
+						<div className="recomendar-duplicate-message">
+							Aviso: este item ya existe, ten cuidaito
+							(estado:{" "}
+							{estadoText(existingItem.estado, config.tipo)}
+							).
+						</div>
+					)}
 					<form onSubmit={handleSave} className="edit-form">
 						<div className="edit-layout">
 							<div className="form-grid">

@@ -24,6 +24,7 @@ import FilterSearchBar from "../../common/FilterSection/SearchBar";
 import { useApi, apiFetch, clearApiCache } from "../../../hooks/useApi";
 import { useAuth } from "../../../hooks/useAuth";
 import { useItemSearch } from "../../../hooks/useItemSearch";
+import { useExistingItems } from "../../../hooks/useExistingItems";
 
 import FilterSection from "../../common/FilterSection/FilterSection";
 import OrderFilter from "../../common/FilterSection/OrderFilter";
@@ -34,7 +35,7 @@ import GenreFilter from "../../common/FilterSection/GenreFilter";
 const PAGE_SIZE = 100;
 
 function RecomendarBase({ config }) {
-	const { isAdmin, user, token } = useAuth();
+	const { user, token } = useAuth();
 	const userId = user?.id;
 
 	const [showFilter, setShowFilter] = useState(false);
@@ -185,19 +186,20 @@ function RecomendarBase({ config }) {
 		searchError,
 	} = useItemSearch(config);
 
+	const { find: findExistingItem } = useExistingItems(config.tipo);
+
 	const [successMsg, setSuccessMsg] = useState("");
 	const [selectedResult, setSelectedResult] = useState(null);
 
-	const existingMatch = useMemo(() => {
-		if (!selectedResult || !items || items.length === 0) return null;
-		const selectedId = String(selectedResult.id || "").trim();
-		return (
-			items.find((row) => {
-				const rowId = String(getRowId(row) || "").trim();
-				return selectedId && rowId && selectedId === rowId;
-			}) || null
-		);
-	}, [items, selectedResult]);
+	const selectedId = selectedResult
+		? String(selectedResult.id ?? "").trim()
+		: "";
+	const inList = selectedId
+		? items.find(
+				(row) => String(row.external_id ?? "").trim() === selectedId,
+			)
+		: null;
+	const existingMatch = inList || (selectedId ? findExistingItem(selectedId) : null);
 
 	const [comentario, setComentario] = useState("");
 	const [selectedRecommendPlatform, setSelectedRecommendPlatform] =
@@ -307,6 +309,10 @@ function RecomendarBase({ config }) {
 											selectedResult.id === result.id
 												? " autocomplete-item-selected"
 												: ""
+										}${
+											findExistingItem(result.id)
+												? " autocomplete-item-duplicate"
+												: ""
 										}`}
 										onClick={() =>
 											setSelectedResult(result)
@@ -405,6 +411,11 @@ function RecomendarBase({ config }) {
 									e.preventDefault();
 									setEnviando(true);
 									setErrorEnvio("");
+									if (existingMatch) {
+										setErrorEnvio(labels.duplicateMessage);
+										setEnviando(false);
+										return;
+									}
 									try {
 										const tipoValue =
 											config.tipo === "Juego"
@@ -538,61 +549,12 @@ function RecomendarBase({ config }) {
 									}
 								}}
 							>
-								{existingMatch && !isAdmin ? (
-									<>
-										<div className="recomendar-duplicate-message">
-											{labels.duplicateMessage}
-										</div>
-										<div className="inset-section">
-										<ItemCaratula
-											{...normalizeItemRow(
-												existingMatch,
-											)}
-											voteCount={
-												existingMatch.votos_count || 0
-											}
-											hasVotedInitial={
-												existingMatch.has_voted || false
-											}
-											onVote={handleVote}
-											userSheet={{
-												nombre:
-													existingMatch.usuario_nombre ||
-													"",
-												pfp:
-													existingMatch.usuario_imagen_perfil ||
-													"",
-											}}
-											onRecommendationDeleted={(
-													deletedId,
-												) => {
-													setItems((prev) =>
-														prev.filter(
-															(item) =>
-																String(
-																	item.id,
-																) !==
-																String(
-																	deletedId,
-																),
-														),
-													);
-													setItemsCount((prev) =>
-														Math.max(0, prev - 1),
-													);
-													clearApiCache(endpointBase);
-													loadItems(0, false, true);
-												}}
-											/>
-										</div>
-									</>
+								{existingMatch ? (
+									<div className="recomendar-duplicate-message">
+										{labels.duplicateMessage}
+									</div>
 								) : (
 									<>
-										{existingMatch && isAdmin && (
-											<div className="recomendar-duplicate-message">
-												{labels.duplicateMessage}
-											</div>
-										)}
 										<div className="char-counter">
 											{100 - comentario.length} caracteres
 											restantes
@@ -613,6 +575,7 @@ function RecomendarBase({ config }) {
 											disabled={
 												enviando ||
 												!user ||
+												existingMatch ||
 												(config.needsPlatformSelector &&
 													Array.isArray(
 														selectedResult.tipo,

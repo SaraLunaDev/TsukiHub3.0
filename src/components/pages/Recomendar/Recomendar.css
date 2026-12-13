@@ -86,11 +86,21 @@
 .autocomplete-item {
 	cursor: pointer;
 	padding: 0;
+	position: relative;
+}
+
+.autocomplete-item-duplicate {
+	border: 2px solid var(--error, #ff4d4f) !important;
+	border-radius: 8px;
 }
 
 .autocomplete-item-selected {
 	border: 2px solid #4caf50 !important;
 	border-radius: 8px;
+}
+
+.autocomplete-item-selected.autocomplete-item-duplicate {
+	border-color: var(--error, #ff4d4f) !important;
 }
 
 .autocomplete-item-border {
@@ -130,7 +140,6 @@
 	border: 1px solid color-mix(in srgb, var(--error, #ff4d4f) 40%, transparent);
 	border-radius: 8px;
 	padding: 10px 12px;
-	margin-bottom: 16px;
 	font-size: 14px;
 	font-weight: 600;
 }
