@@ -9,6 +9,7 @@ import Pokedex from "./components/pages/Pokedex/Pokedex";
 import Gacha from "./components/pages/Gacha/Gacha";
 import GameBoy from "./components/pages/GameBoy/GameBoy";
 import TTS from "./components/pages/TTS/TTS";
+import Examen from "./components/pages/Examen/Examen";
 import UserProfile from "./components/pages/UserProfile/UserProfile";
 import EditarItem from "./components/pages/EditarItem/EditarItem";
 import AnadirItem from "./components/pages/AnadirItem/AnadirItem";
@@ -72,6 +73,9 @@ function App() {
 
 							{}
 							<Route path="/tts" element={<TTS />} />
+
+							{}
+							<Route path="/examen" element={<Examen />} />
 
 							{}
 							<Route

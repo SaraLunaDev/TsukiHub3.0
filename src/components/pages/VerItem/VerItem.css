@@ -775,19 +775,7 @@
 	cursor: pointer;
 	font-family: var(--font-main);
 	font-size: 0.9rem;
-	transition: all 0.2s ease;
 	box-shadow: var(--box-shadow);
-}
-
-.btn-back:hover {
-	background-color: var(--button-3d);
-	box-shadow: var(--box-shadow-inset);
-	transform: translateY(1px);
-}
-
-.btn-back:active {
-	transform: translateY(2px);
-	box-shadow: var(--box-shadow-inset);
 }
 
 @media (max-width: 768px) {

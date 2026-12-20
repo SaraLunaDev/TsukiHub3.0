@@ -1,0 +1,143 @@
+.examen-preguntas {
+	display: flex;
+	flex-direction: column;
+	padding: 8px;
+	gap: 24px;
+}
+
+.examen-preguntas .examen-enunciado {
+	margin: 0 0 10px 0;
+	color: var(--text);
+	white-space: pre-wrap;
+}
+
+.examen-imagen {
+	max-height: 320px;
+	object-fit: contain;
+	margin: 0 0 10px 0;
+	border-radius: 6px;
+}
+
+.examen-opciones {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.examen-opcion {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	background: var(--row-bg2);
+	border: 1px solid transparent;
+	border-radius: 6px;
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.examen-opcion:has(input:checked) {
+	border-color: var(--color-mid);
+}
+
+.examen-opcion input[type="radio"] {
+	flex-shrink: 0;
+	margin: 0;
+	accent-color: var(--color-mid);
+	cursor: pointer;
+}
+
+.examen-opcion img {
+	max-height: 100px;
+	object-fit: contain;
+	border-radius: 4px;
+}
+
+.examen-textarea {
+	width: 100%;
+	min-height: 90px;
+	resize: vertical;
+	background: var(--row-bg2);
+	color: var(--text);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 8px 10px;
+	font-family: inherit;
+	font-size: 14px;
+}
+
+.examen-textarea:focus {
+	outline: none;
+}
+
+.examen-preguntas .examen-limite {
+	margin: 4px 0 0 0;
+	text-align: right;
+	font-size: 12px;
+}
+
+.examen-acciones {
+	align-items: center;
+}
+
+.examen-aviso {
+	margin-right: auto;
+}
+
+.btn-save:disabled{
+	filter: opacity(0.25);
+}
+
+.examen-popup-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 9999;
+	background: rgba(0, 0, 0, 0.7);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+}
+
+.examen-popup {
+	width: 100%;
+	max-width: 420px;
+	background: var(--row-bg);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.examen-popup p {
+	margin: 0;
+	text-align: center;
+	font-size: 14px;
+}
+
+.examen-popup-botones {
+	display: flex;
+	justify-content: flex-end;
+	gap: 12px;
+}
+
+.examen-textarea:not(:placeholder-shown) {
+	border-color: var(--color-mid)
+}
+
+@media (max-width: 600px) {
+	.examen-imagen {
+		max-height: 220px;
+	}
+
+	.examen-opcion {
+		align-items: flex-start;
+	}
+
+	.form-actions.examen-acciones {
+		flex-direction: row;
+		align-items: center;
+	}
+}

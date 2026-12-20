@@ -21,6 +21,9 @@ import StatSection from "../../common/StatSection/StatSection";
 import SearchBar from "../../common/SearchBar";
 import EmotesCell from "../../common/EmotesCell/EmotesCell";
 
+import { Link } from "react-router-dom";
+import { apiFetch, clearApiCache } from "../../../hooks/useApi";
+
 import {
 	RACHA_INFO_MD,
 	MENSAJES_CHAT_MD,
@@ -101,6 +104,18 @@ const rachaColumns = [
 	},
 ];
 
+function formatearTiempo(ms) {
+	const total = Math.max(0, Math.floor(ms / 1000));
+	const dias = Math.floor(total / 86400);
+	const horas = Math.floor((total % 86400) / 3600);
+	const minutos = Math.floor((total % 3600) / 60);
+	const segundos = total % 60;
+	const partes = [];
+	if (dias > 0) partes.push(`${dias}d`);
+	partes.push(`${horas}h`, `${minutos}m`, `${segundos}s`);
+	return partes.join(" ");
+}
+
 function Inicio() {
 	const { isMod } = useAuth();
 	const [showLoading, setShowLoading] = useState(true);
@@ -109,6 +124,9 @@ function Inicio() {
 	const [mensajesView, setMensajesView] = useState(0);
 	const [showTicketsTable, setShowTicketsTable] = useState(true);
 	const [showEmotesTable, setShowEmotesTable] = useState(true);
+
+	const [examenResumen, setExamenResumen] = useState(null);
+	const [ahora, setAhora] = useState(Date.now());
 
 	const loadingStartRef = React.useRef(Date.now());
 	const MIN_LOADING_MS = 600;
@@ -159,6 +177,48 @@ function Inicio() {
 		}
 	}, [anyLoading]);
 
+	useEffect(() => {
+		let cancelado = false;
+
+		const cargarResumen = async () => {
+			try {
+				clearApiCache("/api/examenes");
+				const res = await apiFetch("/api/examenes/resumen");
+				if (!res.ok) return;
+				const json = await res.json();
+				if (cancelado) return;
+				const desfase =
+					new Date(json.servidor_ahora).getTime() - Date.now();
+				setExamenResumen({ ...json, desfase });
+			} catch {}
+		};
+
+		cargarResumen();
+
+		return () => {
+			cancelado = true;
+		};
+	}, []);
+
+	useEffect(() => {
+		if (!examenResumen) return;
+		const timer = setInterval(() => setAhora(Date.now()), 1000);
+		return () => clearInterval(timer);
+	}, [examenResumen]);
+
+	const abreMs = examenResumen
+		? new Date(examenResumen.abre_en).getTime()
+		: 0;
+	const cierraMs = examenResumen
+		? new Date(examenResumen.cierra_en).getTime()
+		: 0;
+	const ahoraServidor = examenResumen ? ahora + examenResumen.desfase : 0;
+	const examenVisible = examenResumen !== null && ahoraServidor < cierraMs;
+	const examenAbierto = examenVisible && ahoraServidor >= abreMs;
+	const tiempoRestante = examenVisible
+		? (examenAbierto ? cierraMs : abreMs) - ahoraServidor
+		: 0;
+
 	return (
 		<>
 			<LoadingScreen
@@ -166,6 +226,23 @@ function Inicio() {
 				error={anyRateLimitError || anyStatusError}
 			/>
 			<div className="main-container">
+				{examenVisible && (
+					<Link to="/examen" className="examen-resumen inset-section">
+						<div className="examen-resumen-info">
+							<span className="examen-resumen-titulo">
+								{examenResumen.titulo}
+							</span>
+							<span className="examen-resumen-descripcion">
+								{examenResumen.descripcion}
+							</span>
+						</div>
+						<span className="examen-resumen-tiempo">
+							{examenAbierto ? "Termina en " : "Abre en "}
+							{formatearTiempo(tiempoRestante)}
+						</span>
+					</Link>
+				)}
+
 				<div className="top-section">
 					<h2>Tablas de Datos</h2>
 					<div className="top-section-h2-down">

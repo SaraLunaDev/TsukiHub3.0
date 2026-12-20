@@ -40,6 +40,42 @@
 	margin-top: -10px;
 }
 
+.examen-resumen-info {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1;
+}
+
+.examen-resumen {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	margin-bottom: 10px;
+	margin-top: 10px;
+	padding: 12px 14px;
+	background: color-mix(in srgb, var(--color-mid) 10%, var(--row-bg));
+	border-color: color-mix(in srgb, var(--color-mid) 80%, var(--border));
+}
+
+.examen-resumen-titulo {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.examen-resumen-descripcion {
+	font-size: 13px;
+	color: var(--text-2);
+	line-height: 1.4;
+}
+
+.examen-resumen-tiempo {
+	font-size: 16px;
+}
+
 @media (max-width: 600px) {
 	.inicio-container {
 		padding: 20px;
@@ -47,5 +83,10 @@
 
 	.inicio-container p {
 		font-size: 16px;
+	}
+
+	.examen-resumen {
+		flex-direction: column;
+		align-items: flex-start;
 	}
 }

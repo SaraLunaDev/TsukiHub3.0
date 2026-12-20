@@ -257,7 +257,6 @@
 	font-weight: 500;
 	cursor: pointer;
 	border: 1px solid var(--border);
-	transition: all 0.2s ease;
 	min-width: 120px;
 }
 
@@ -267,12 +266,6 @@
 	box-shadow: var(--box-shadow);
 }
 
-.btn-cancel:hover:not(:disabled) {
-	background-color: var(--button-3d);
-	box-shadow: var(--box-shadow-inset);
-	transform: translateY(1px);
-}
-
 .btn-save {
 	background-color: var(--color-mid);
 	color: #ffffff;
@@ -280,21 +273,9 @@
 	box-shadow: var(--box-shadow);
 }
 
-.btn-save:hover:not(:disabled) {
-	background-color: #ff7777;
-	transform: translateY(1px);
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
-}
-
-.btn-cancel:active:not(:disabled),
-.btn-save:active:not(:disabled) {
-	transform: translateY(2px);
-	box-shadow: var(--box-shadow-inset);
-}
-
 .btn-cancel:disabled,
 .btn-save:disabled {
-	opacity: 0.6;
+	opacity: 0.4;
 	cursor: not-allowed;
 	transform: none;
 }
