@@ -223,6 +223,15 @@ function Examen() {
 
 	const soloLectura = yaEntregado || entregaAdmin != null;
 
+	const puntos = entregaAdmin
+		? puntuaciones
+		: Object.fromEntries(
+				(datos?.entrega?.puntuaciones ?? []).map((p) => [
+					p.pregunta_id,
+					String(p.puntuacion),
+				]),
+			);
+
 	const elegirEntrega = (id) => {
 		const entrega = entregas.find((e) => String(e.id) === id) || null;
 		setEntregaAdmin(entrega);
@@ -356,6 +365,7 @@ function Examen() {
 											{p.opciones.map((op, i) => (
 												<label
 													className="examen-opcion"
+													data-puntos={puntos[p.id]}
 													key={i}
 												>
 													<input
@@ -410,6 +420,7 @@ function Examen() {
 
 										<textarea
 											className="examen-textarea"
+											data-puntos={puntos[p.id]}
 											maxLength={p.max_caracteres}
 											rows={6}
 											placeholder="Escribe aqui tu respuesta"

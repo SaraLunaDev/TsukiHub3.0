@@ -199,6 +199,21 @@
 	gap: 4px;
 }
 
+.examen-opcion:has(input:checked)[data-puntos="1"],
+.examen-textarea[data-puntos="1"] {
+	border-color: #4caf50;
+}
+
+.examen-opcion:has(input:checked)[data-puntos="0.5"],
+.examen-textarea[data-puntos="0.5"] {
+	border-color: #ff9800;
+}
+
+.examen-opcion:has(input:checked)[data-puntos="0"],
+.examen-textarea[data-puntos="0"] {
+	border-color: #f44336;
+}
+
 @media (max-width: 600px) {
 	.examen-imagen {
 		max-height: 220px;
