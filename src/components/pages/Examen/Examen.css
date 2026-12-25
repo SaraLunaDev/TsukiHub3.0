@@ -78,13 +78,16 @@
 
 .examen-acciones {
 	align-items: center;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
 }
 
 .examen-aviso {
 	margin-right: auto;
 }
 
-.btn-save:disabled{
+.btn-save:disabled {
 	filter: opacity(0.25);
 }
 
@@ -124,7 +127,76 @@
 }
 
 .examen-textarea:not(:placeholder-shown) {
-	border-color: var(--color-mid)
+	border-color: var(--color-mid);
+}
+
+.examen-top {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: warp;
+}
+
+.examen-selector {
+	border-radius: 4px;
+	border: 1px solid var(--border);
+	background-color: var(--item);
+	color: var(--text-2);
+	padding: 4px 28px 4px 8px;
+	font-family: inherit;
+	font-size: 13px;
+	outline: none;
+	cursor: pointer;
+	appearance: none;
+	-moz-appearance: none;
+	-webkit-appearance: none;
+	background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="%23aaa" d="M7.41 8.58L12 13.17l4.59-4.59L18 10l-6 6l-6-6z"/></svg>');
+	background-repeat: no-repeat;
+	background-position: right 6px center;
+	background-size: 20px 20px;
+	margin-top: auto;
+}
+
+.examen-enunciado-puntuacion {
+	display: flex;
+	gap: 20px;
+}
+
+.examen-puntuacion {
+	display: flex;
+	gap: 8px;
+	height: 20px;
+	margin-left: auto;
+	flex-shrink: 0;
+}
+
+.examen-puntuacion-btn {
+	padding: 2px 6px;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	background: var(--row-bg2);
+	color: var(--text-2);
+	font-family: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.examen-puntuacion-btn.activo {
+	border-color: var(--color-mid);
+	color: var(--text);
+}
+
+.examen-aviso-superior {
+	display: flex;
+	width: 100%;
+	align-items: center;
+}
+
+.examen-resultado {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
 }
 
 @media (max-width: 600px) {
@@ -136,8 +208,11 @@
 		align-items: flex-start;
 	}
 
-	.form-actions.examen-acciones {
-		flex-direction: row;
-		align-items: center;
+	.examen-top {
+		flex-direction: column;
+	}
+
+	.examen-selector {
+		width: 100%;
 	}
 }

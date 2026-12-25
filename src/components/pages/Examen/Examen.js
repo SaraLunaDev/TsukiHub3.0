@@ -5,7 +5,7 @@ import LoadingScreen from "../../common/LoadingScreen/LoadingScreen";
 import "./Examen.css";
 
 function Examen() {
-	const { token, isAuthenticated, authLoading } = useAuth();
+	const { token, isAuthenticated, isAdmin, authLoading } = useAuth();
 
 	const [datos, setDatos] = useState(null);
 	const [cargando, setCargando] = useState(true);
@@ -15,6 +15,12 @@ function Examen() {
 	const [enviando, setEnviando] = useState(false);
 	const [popupAbierto, setPopupAbierto] = useState(false);
 	const [avisEntrega, setAvisoEntrega] = useState("");
+	const [entregas, setEntregas] = useState([]);
+	const [entregaAdmin, setEntregaAdmin] = useState(null);
+	const [puntuaciones, setPuntuaciones] = useState({});
+	const [corrigiendo, setCorrigiendo] = useState(false);
+	const [avisoCorreccion, setAvisoCorreccion] = useState("");
+	const [anotacion, setAnotacion] = useState("");
 
 	useEffect(() => {
 		if (!isAuthenticated || !token) return;
@@ -51,6 +57,16 @@ function Examen() {
 				);
 
 				setDatos(json);
+
+				if (isAdmin && json.examen?.id) {
+					const resEntregas = await apiFetch(
+						`/api/examenes/${json.examen.id}/entregas`,
+						{ headers: { "X-User-Token": token } },
+					);
+					if (resEntregas.ok && !cancelado) {
+						setEntregas(await resEntregas.json());
+					}
+				}
 			} catch (err) {
 				if (!cancelado) setError(err.message);
 			} finally {
@@ -63,7 +79,7 @@ function Examen() {
 		return () => {
 			cancelado = true;
 		};
-	}, [isAuthenticated, token]);
+	}, [isAuthenticated, token, isAdmin]);
 
 	const responder = (preguntaId, valor) => {
 		setRespuestas((prev) => ({ ...prev, [preguntaId]: valor }));
@@ -100,6 +116,47 @@ function Examen() {
 			setAvisoEntrega(`Error: ${err.message}`);
 		} finally {
 			setGuardando(false);
+		}
+	};
+
+	const guardarCorreccion = async () => {
+		setCorrigiendo(true);
+		setAvisoCorreccion("");
+
+		const lista = Object.entries(puntuaciones).map(([id, valor]) => ({
+			pregunta_id: Number(id),
+			puntuacion: Number(valor),
+		}));
+
+		try {
+			const res = await apiFetch(
+				`/api/examenes/entregas/${entregaAdmin.id}`,
+				{
+					method: "PUT",
+					headers: {
+						"Content-Type": "application/json",
+						"X-User-Token": token,
+					},
+					body: JSON.stringify({ puntuaciones: lista, anotacion }),
+				},
+			);
+
+			const cuerpo = await res.json().catch(() => ({}));
+			if (!res.ok) {
+				throw new Error(cuerpo.detail || `HTTP ${res.status}`);
+			}
+
+			setEntregaAdmin(cuerpo);
+			setEntregas((prev) =>
+				prev.map((e) => (e.id === cuerpo.id ? cuerpo : e)),
+			);
+			setAvisoCorreccion(
+				cuerpo.nota !== null ? `Nota: ${cuerpo.nota}` : "",
+			);
+		} catch (err) {
+			setAvisoCorreccion(`Error: ${err.message}`);
+		} finally {
+			setCorrigiendo(false);
 		}
 	};
 
@@ -153,7 +210,60 @@ function Examen() {
 			(p) => (respuestas[p.id] ?? "").trim() !== "",
 		) ?? false;
 	const mostrarExamen =
-		datos?.examen && (datos.estado === "abierto" || yaEntregado);
+		datos?.examen &&
+		(datos.estado === "abierto" ||
+			yaEntregado ||
+			(isAdmin && entregaAdmin != null));
+
+	const respuestasVisibles = entregaAdmin
+		? Object.fromEntries(
+				entregaAdmin.respuestas.map((r) => [r.pregunta_id, r.valor]),
+			)
+		: respuestas;
+
+	const soloLectura = yaEntregado || entregaAdmin != null;
+
+	const elegirEntrega = (id) => {
+		const entrega = entregas.find((e) => String(e.id) === id) || null;
+		setEntregaAdmin(entrega);
+		setPuntuaciones(
+			Object.fromEntries(
+				(entrega?.puntuaciones ?? []).map((p) => [
+					p.pregunta_id,
+					String(p.puntuacion),
+				]),
+			),
+		);
+		setAnotacion(entrega?.anotacion ?? "");
+	};
+
+	const puntuar = (preguntaId, valor) => {
+		setPuntuaciones((prev) => ({ ...prev, [preguntaId]: valor }));
+	};
+
+	const bloquePuntuacion = (p) =>
+		entregaAdmin && (
+			<div className="examen-puntuacion">
+				{[0, 0.5, 1].map((valor) => (
+					<button
+						type="button"
+						key={valor}
+						className={
+							puntuaciones[p.id] === String(valor)
+								? "examen-puntuacion-btn activo"
+								: "examen-puntuacion-btn"
+						}
+						onClick={() => puntuar(p.id, String(valor))}
+					>
+						{valor === 0
+							? "Mal"
+							: valor === 0.5
+								? "Mas o menos.."
+								: "Perfe"}
+					</button>
+				))}
+			</div>
+		);
 
 	if (authLoading) {
 		return <div className="main-container">Cargando...</div>;
@@ -178,11 +288,30 @@ function Examen() {
 			{!cargando && !error && !datos && <p>¿Que miras?</p>}
 
 			{datos?.examen && (
-				<div className="top-section">
-					<h2>{datos.examen.titulo}</h2>
-					<div className="top-section-h2-down">
-						<span>{datos.examen.descripcion}</span>
+				<div className="top-section examen-top">
+					<div>
+						<h2>{datos.examen.titulo}</h2>
+						<div className="top-section-h2-down">
+							<span>{datos.examen.descripcion}</span>
+						</div>
 					</div>
+					{isAdmin && entregas.length > 0 && (
+						<select
+							className="examen-selector"
+							value={entregaAdmin ? String(entregaAdmin.id) : ""}
+							onChange={(e) => elegirEntrega(e.target.value)}
+						>
+							<option value="">Ver entrega de...</option>
+							{entregas.map((e) => (
+								<option key={e.id} value={e.id}>
+									{e.usuario_nombre} —{" "}
+									{e.nota !== null
+										? "Corregido"
+										: "Sin corregir"}
+								</option>
+							))}
+						</select>
+					)}
 				</div>
 			)}
 
@@ -208,9 +337,12 @@ function Examen() {
 								.filter((p) => p.tipo === "test")
 								.map((p) => (
 									<div className="examen-pregunta" key={p.id}>
-										<p className="examen-enunciado">
-											{p.orden}. {p.enunciado}
-										</p>
+										<div className="examen-enunciado-puntuacion">
+											<p className="examen-enunciado">
+												{p.orden}. {p.enunciado}
+											</p>
+											{bloquePuntuacion(p)}
+										</div>
 
 										{p.imagen && (
 											<img
@@ -231,8 +363,9 @@ function Examen() {
 														name={"p" + p.id}
 														value={String(i)}
 														checked={
-															respuestas[p.id] ===
-															String(i)
+															respuestasVisibles[
+																p.id
+															] === String(i)
 														}
 														onChange={() =>
 															responder(
@@ -240,7 +373,7 @@ function Examen() {
 																String(i),
 															)
 														}
-														disabled={yaEntregado}
+														disabled={soloLectura}
 													></input>
 													{p.opciones_imagenes ? (
 														<img
@@ -260,9 +393,12 @@ function Examen() {
 								.filter((p) => p.tipo === "dev")
 								.map((p) => (
 									<div className="examen-pregunta" key={p.id}>
-										<p className="examen-enunciado">
-											{p.orden}. {p.enunciado}
-										</p>
+										<div className="examen-enunciado-puntuacion">
+											<p className="examen-enunciado">
+												{p.orden}. {p.enunciado}
+											</p>
+											{bloquePuntuacion(p)}
+										</div>
 
 										{p.imagen && (
 											<img
@@ -277,30 +413,42 @@ function Examen() {
 											maxLength={p.max_caracteres}
 											rows={6}
 											placeholder="Escribe aqui tu respuesta"
-											value={respuestas[p.id] || ""}
+											value={
+												respuestasVisibles[p.id] || ""
+											}
 											onChange={(e) =>
 												responder(p.id, e.target.value)
 											}
-											disabled={yaEntregado}
+											disabled={soloLectura}
 										/>
 
 										<p className="examen-limite">
-											{(respuestas[p.id] || "").length} /{" "}
-											{p.max_caracteres}
+											{
+												(respuestasVisibles[p.id] || "")
+													.length
+											}{" "}
+											/ {p.max_caracteres}
 										</p>
 									</div>
 								))}
 						</div>
 					)}
 
-					{mostrarExamen && (
+					{mostrarExamen && !entregaAdmin && (
 						<div className="form-actions examen-acciones">
 							{yaEntregado ? (
-								<p className="examen-aviso">
-									{datos.entrega.nota === null
-										? "Aun sin corregir"
-										: `Nota: ${datos.entrega.nota}`}
-								</p>
+								<div className="examen-aviso-superior examen-resultado">
+									<p className="examen-aviso">
+										{datos.entrega.nota === null
+											? "Aun sin corregir"
+											: `Nota: ${datos.entrega.nota}`}
+									</p>
+									{datos.entrega.anotacion && (
+										<p className="examen-anotacion">
+											{datos.entrega.anotacion}
+										</p>
+									)}
+								</div>
 							) : (
 								<>
 									{avisEntrega && (
@@ -330,6 +478,42 @@ function Examen() {
 									</button>
 								</>
 							)}
+						</div>
+					)}
+
+					{mostrarExamen && entregaAdmin && (
+						<div className="form-actions examen-acciones">
+							<div className="examen-aviso-superior">
+								<p className="examen-aviso">
+									{avisoCorreccion ||
+										(entregaAdmin.nota !== null
+											? `Nota: ${entregaAdmin.nota}`
+											: `Examen de ${entregaAdmin.usuario_nombre} — sin corregir`)}
+								</p>
+
+								<button
+									type="button"
+									className="btn-save"
+									onClick={guardarCorreccion}
+									disabled={
+										corrigiendo ||
+										(Object.keys(puntuaciones).length ===
+											0 &&
+											anotacion.trim() === "")
+									}
+								>
+									Guardar correccion
+								</button>
+							</div>
+
+							<textarea
+								className="examen-textarea examen-anotacion-input"
+								rows={3}
+								maxLength={500}
+								placeholder={`Anotacion para ${entregaAdmin.usuario_nombre}...`}
+								value={anotacion}
+								onChange={(e) => setAnotacion(e.target.value)}
+							/>
 						</div>
 					)}
 
