@@ -4,6 +4,8 @@ import { apiFetch, clearApiCache } from "../../../hooks/useApi";
 import LoadingScreen from "../../common/LoadingScreen/LoadingScreen";
 import "./Examen.css";
 
+// TODO: Crear Examenes desde la Web
+
 function Examen() {
 	const { token, isAuthenticated, isAdmin, authLoading } = useAuth();
 
@@ -210,10 +212,7 @@ function Examen() {
 			(p) => (respuestas[p.id] ?? "").trim() !== "",
 		) ?? false;
 	const mostrarExamen =
-		datos?.examen &&
-		(datos.estado === "abierto" ||
-			yaEntregado ||
-			(isAdmin && entregaAdmin != null));
+		datos?.examen && (datos.estado === "abierto" || yaEntregado || isAdmin);
 
 	const respuestasVisibles = entregaAdmin
 		? Object.fromEntries(
@@ -248,6 +247,21 @@ function Examen() {
 
 	const puntuar = (preguntaId, valor) => {
 		setPuntuaciones((prev) => ({ ...prev, [preguntaId]: valor }));
+	};
+
+	const totalEntregas = entregas.length;
+	const mostrarPorcentajes = isAdmin && !entregaAdmin && totalEntregas > 0;
+
+	const porcentajeOpcion = (preguntaId, indice) => {
+		if (totalEntregas === 0) return 0;
+		const votos = entregas.filter((e) =>
+			(e.respuestas ?? []).some(
+				(r) =>
+					Number(r.pregunta_id) === Number(preguntaId) &&
+					String(r.valor) === String(indice),
+			),
+		).length;
+		return Math.round((votos / totalEntregas) * 100);
 	};
 
 	const bloquePuntuacion = (p) =>
@@ -326,19 +340,26 @@ function Examen() {
 
 			{datos && (
 				<div className="inset-section">
-					{datos.estado === "proximo" && (
+					{datos.estado === "proximo" && !entregaAdmin && (
 						<p>Aun no es el examen, ponte a estudiar.</p>
 					)}
 
-					{datos.estado === "cerrado" && !yaEntregado && (
-						<p>El examen ya se termino, haberte dao prisa</p>
-					)}
+					{datos.estado === "cerrado" &&
+						!yaEntregado &&
+						!entregaAdmin &&
+						!isAdmin && (
+							<p>El examen ya se termino, haberte dao prisa</p>
+						)}
 
-					{datos.estado === "cerrado" && yaEntregado && (
-						<p>
-							El examen ya se termino. Estas son tus respuestas.
-						</p>
-					)}
+					{datos.estado === "cerrado" &&
+						yaEntregado &&
+						!entregaAdmin &&
+						!isAdmin && (
+							<p>
+								El examen ya se termino. Estas son tus
+								respuestas.
+							</p>
+						)}
 
 					{mostrarExamen && (
 						<div className="examen-preguntas">
@@ -393,6 +414,18 @@ function Examen() {
 													) : (
 														<span>{op}</span>
 													)}
+													{mostrarPorcentajes &&
+														respuestasVisibles[
+															p.id
+														] !== undefined && (
+															<span className="examen-opcion-porcentaje">
+																{porcentajeOpcion(
+																	p.id,
+																	i,
+																)}
+																%
+															</span>
+														)}
 												</label>
 											))}
 										</div>
@@ -445,7 +478,7 @@ function Examen() {
 						</div>
 					)}
 
-					{mostrarExamen && !entregaAdmin && (
+					{mostrarExamen && !entregaAdmin && !isAdmin && (
 						<div className="form-actions examen-acciones">
 							{yaEntregado ? (
 								<div className="examen-aviso-superior examen-resultado">
